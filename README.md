@@ -1,5 +1,5 @@
-# sat-practice
-sat-practice tools <br/>
+# SAT-practice
+SAT-practice tools: <br/>
 [Learn SAT Vocabs](Vocab.html) <br/>
 [Practice Sentence Boundary Questions](Sentence_Boundary.html) <br/>
 [Practice Word In Context Questions](Word_In_Context.html) <br/>
