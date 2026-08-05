@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word in Context Trainer · Larry</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fff;color:#1e1e1e;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input{font-family:inherit}
+
+#start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:40px;text-align:center;overflow-y:auto}
+#start h1{font-size:29px;font-weight:700;letter-spacing:-.5px}
+#start .sub{color:#5b5b5b;font-size:15px;max-width:660px;line-height:1.7}
+.why{background:#f6f7fb;border-left:4px solid #324dc7;border-radius:0 9px 9px 0;padding:15px 18px;max-width:660px;text-align:left;font-size:14px;line-height:1.75}
+.why b{color:#324dc7}
+.modes{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;max-width:860px}
+.mode{width:262px;border:2px solid #d8d8d8;border-radius:13px;padding:22px 20px;text-align:left;transition:.15s;background:#fff}
+.mode:hover{border-color:#324dc7;box-shadow:0 6px 20px rgba(50,77,199,.13);transform:translateY(-2px)}
+.mode h2{font-size:16.5px;margin-bottom:7px;color:#324dc7}
+.mode p{font-size:13px;color:#555;line-height:1.55}
+.mode .tag{display:inline-block;margin-top:12px;font-size:11px;background:#eef1fb;color:#324dc7;padding:3px 9px;border-radius:20px;font-weight:600}
+
+#exam{flex:1;display:none;flex-direction:column;height:100vh}
+header{border-bottom:1px solid #d0d0d0;padding:10px 22px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.hleft{font-size:14.5px;font-weight:600}
+.timer{font-size:19px;font-weight:600}
+.timer-lbl{font-size:11px;color:#777;text-align:center}
+.tool{font-size:11.5px;color:#333;padding:6px 11px;border-radius:7px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px}
+.tool:hover{background:#f0f0f0}
+.tool .ic{font-size:15px;line-height:1}
+
+main{flex:1;display:flex;overflow:hidden}
+.pane{flex:1;padding:26px 34px;overflow-y:auto}
+.pane.left{border-right:1.5px solid #d0d0d0}
+.qbar{display:flex;align-items:center;gap:12px;padding-bottom:13px;margin-bottom:18px;border-bottom:1px solid #e2e2e2}
+.qnum{background:#1e1e1e;color:#fff;width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.cat{margin-left:auto;font-size:11px;color:#888;background:#f4f4f4;padding:3px 9px;border-radius:12px}
+.passage{font-size:16.5px;line-height:1.85}
+.passage .blank{display:inline-block;min-width:105px;border-bottom:2px solid #1e1e1e}
+.prompt{font-size:15.5px;font-weight:600;margin-bottom:18px;line-height:1.6}
+
+/* step 1 predict */
+#step1{display:none}
+#step1.show{display:block}
+.pbox{border:2px dashed #c3a94a;background:#fffdf3;border-radius:11px;padding:20px}
+.pbox h3{font-size:15px;color:#8a6d1f;margin-bottom:6px}
+.pbox p{font-size:13.5px;color:#6b6b6b;line-height:1.65;margin-bottom:14px}
+.pin{width:100%;padding:12px 14px;border:1.6px solid #c9c9c9;border-radius:8px;font-size:16px}
+.pin:focus{outline:none;border-color:#324dc7}
+.prow{display:flex;gap:10px;margin-top:13px;align-items:center}
+.skip{font-size:12.5px;color:#888;text-decoration:underline}
+
+/* step 2 choices */
+#step2{display:none}
+#step2.show{display:block}
+.predpill{display:inline-block;background:#fff6d6;border:1px solid #e3cf87;border-radius:20px;padding:5px 13px;font-size:13px;margin-bottom:15px}
+.predpill b{color:#8a6d1f}
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice{display:flex;border:1.6px solid #c9c9c9;border-radius:9px;overflow:hidden;transition:.12s}
+.choice:hover{border-color:#8a8a8a}
+.choice.sel{border-color:#324dc7;border-width:2.4px}
+.choice.crossed{opacity:.42}
+.choice.crossed .ctext{text-decoration:line-through}
+.choice.correct{border-color:#177245;background:#eefaf1}
+.choice.wrong{border-color:#c0392b;background:#fdeeec}
+.cbody{flex:1;display:flex;align-items:center;gap:12px;padding:13px 15px;text-align:left;font-size:16px}
+.letter{flex-shrink:0;width:24px;height:24px;border:1.6px solid #6b6b6b;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.choice.sel .letter{background:#324dc7;border-color:#324dc7;color:#fff}
+.choice.correct .letter{background:#177245;border-color:#177245;color:#fff}
+.choice.wrong .letter{background:#c0392b;border-color:#c0392b;color:#fff}
+.xbtn{flex-shrink:0;width:40px;border-left:1px solid #e0e0e0;font-size:12px;color:#666;font-weight:600}
+.xbtn:hover{background:#f4f4f4}
+.xbtn span{text-decoration:line-through}
+.xbtn.undo span{text-decoration:none;font-size:10px}
+
+.explain{margin-top:18px;display:none}
+.explain.show{display:block}
+.card{border-radius:9px;padding:14px 16px;font-size:14px;line-height:1.72;margin-bottom:11px}
+.card.res{background:#f6f7fb;border-left:4px solid #324dc7}
+.card.root{background:#f3f9f4;border-left:4px solid #177245}
+.card.trap{background:#fdf6f5;border-left:4px solid #c0392b}
+.card h4{font-size:12.5px;letter-spacing:.5px;margin-bottom:7px;opacity:.8}
+.card.res h4{color:#324dc7}.card.root h4{color:#177245}.card.trap h4{color:#c0392b}
+.wordbig{font-size:19px;font-weight:700;letter-spacing:-.2px}
+.split{font-family:ui-monospace,Menlo,monospace;background:#fff;border:1px solid #cfe0d2;border-radius:6px;padding:6px 10px;display:inline-block;margin:6px 0;font-size:13.5px}
+.trap div{margin-bottom:5px}
+.also{font-size:13px;color:#555;margin-top:8px;padding-top:8px;border-top:1px dashed #cfd6ee}
+
+footer{border-top:1px solid #d0d0d0;padding:11px 22px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.who{font-size:14px;font-weight:600}
+.navbtn{background:#324dc7;color:#fff;padding:9px 24px;border-radius:22px;font-size:14px;font-weight:600}
+.navbtn:hover{background:#2740ab}
+.navbtn.ghost{background:#fff;color:#324dc7;border:1.6px solid #324dc7}
+.navbtn:disabled{opacity:.4;cursor:not-allowed}
+.progbtn{font-size:13.5px;font-weight:600;padding:8px 16px;border:1.4px solid #c0c0c0;border-radius:7px}
+
+#res{display:none;flex:1;overflow-y:auto;padding:42px 32px}
+.score{font-size:58px;font-weight:700;color:#324dc7;text-align:center}
+.scoresub{color:#666;margin:10px 0 12px;font-size:15px;text-align:center}
+.predstat{text-align:center;font-size:14px;color:#8a6d1f;background:#fffdf3;border:1px solid #e3cf87;border-radius:9px;padding:11px;max-width:520px;margin:0 auto 30px}
+.bank{max-width:760px;margin:0 auto}
+.bank h3{font-size:17px;margin-bottom:14px}
+.bw{border:1px solid #e4e4e4;border-radius:9px;padding:13px 15px;margin-bottom:9px}
+.bw.miss{border-color:#e8b4ae;background:#fdf6f5}
+.bwtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bwtop .w{font-size:17px;font-weight:700}
+.bwtop .g{font-size:13.5px;color:#555}
+.bwroot{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#177245;margin-top:5px}
+mark{background:#fff3a3}
+@media(max-width:820px){main{flex-direction:column}.pane.left{border-right:none;border-bottom:1.5px solid #d0d0d0}}
+</style>
+</head>
+<body>
+
+<div id="start">
+  <div><h1>Word in Context Trainer</h1>
+  <p class="sub">Your highest-volume miss: <b>68 attempted, 14 wrong (79%)</b> — more errors than any category except Sentence Boundary.</p></div>
+
+  <div class="why">
+    <b>The whole method, in one line: predict before you look.</b><br>
+    Every question here hides the choices until you type your own word first. That is not a gimmick — it is the fix.
+    When you read the four options cold, an unfamiliar word (<i>untenable</i>, <i>multifaceted</i>) stops you dead.
+    When you already know what the blank <b>means</b>, you only need to recognize which option is closest — and you can get there even if two of the four are words you've never seen.
+  </div>
+
+  <div class="modes">
+    <button class="mode" onclick="startMode('all')">
+      <h2>Full Set</h2><p>All 23 words, mixed. Closest to a real module.</p><span class="tag">23 questions</span></button>
+    <button class="mode" onclick="startMode('Academic')">
+      <h2>Academic Words</h2><p>The mid-frequency Latinate words the SAT reuses constantly.</p><span class="tag">12 questions</span></button>
+    <button class="mode" onclick="startMode('Second Sense')">
+      <h2>Familiar Word, Second Meaning</h2><p><i>novel · sanction · qualify · compromise · arrest</i> — words you know, used in a sense you don't. A real blind spot for strong readers.</p><span class="tag">11 questions</span></button>
+  </div>
+</div>
+
+<div id="exam">
+  <header>
+    <div class="hleft">Section 1: Reading and Writing — Words in Context</div>
+    <div><div class="timer" id="timer">00:00</div><div class="timer-lbl">Elapsed</div></div>
+    <div style="display:flex;gap:8px">
+      <button class="tool" id="hlBtn" onclick="toggleHL()"><span class="ic">🖍</span>Highlight</button>
+      <button class="tool" onclick="quit()"><span class="ic">✕</span>Exit</button>
+    </div>
+  </header>
+  <main>
+    <div class="pane left">
+      <div class="qbar"><div class="qnum" id="qn">1</div><div class="cat" id="cat"></div></div>
+      <div class="passage" id="passage"></div>
+    </div>
+    <div class="pane right">
+      <div class="prompt" id="prompt">Which choice completes the text with the most logical and precise word or phrase?</div>
+
+      <div id="step1">
+        <div class="pbox">
+          <h3>Step 1 — Predict</h3>
+          <p>Before you see any choices: what word belongs in the blank? English or Chinese, one word or a short phrase. Being roughly right is enough.</p>
+          <input class="pin" id="pin" placeholder="e.g. no longer defensible / 站不住脚了" autocomplete="off">
+          <div class="prow">
+            <button class="navbtn" onclick="reveal()">Reveal Choices →</button>
+            <button class="skip" onclick="reveal(true)">skip prediction</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="step2">
+        <div id="predShow"></div>
+        <div class="choices" id="choices"></div>
+        <div class="explain" id="explain"></div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="who">Larry Zhong</div>
+    <button class="progbtn" id="progBtn">Question 1 of 23</button>
+    <div style="display:flex;gap:10px">
+      <button class="navbtn ghost" id="backBtn" onclick="go(-1)">Back</button>
+      <button class="navbtn" id="nextBtn" onclick="go(1)">Next</button>
+    </div>
+  </footer>
+</div>
+
+<div id="res">
+  <div class="score" id="scoreNum">0%</div>
+  <div class="scoresub" id="scoreSub"></div>
+  <div class="predstat" id="predStat"></div>
+  <div class="bank"><h3>Word Bank — everything you just saw</h3><div id="bankList"></div>
+    <div style="margin-top:30px;display:flex;gap:12px;justify-content:center">
+      <button class="navbtn" onclick="location.reload()">Try Again</button>
+      <button class="navbtn ghost" onclick="location.reload()">Switch Set</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BANK=[
+/* ============ ACADEMIC ============ */
+{c:"Academic",w:"untenable",g:"impossible to defend or maintain",
+p:"The basking shark had long been classified as a full ectotherm, a position that became ______ after researchers showed that the animal's body temperature is consistently 1.0 to 1.5°C warmer than the surrounding water.",
+o:["inconsolable","unanticipated","unequivocal","untenable"],a:3,
+r:"un- (not) + tenable ← Latin <i>tenere</i> \"to hold\"",
+rn:"A position you can no longer <b>hold</b>. Same root as <i>tenant, tenure, retain, sustain</i>.",
+t:["<b>inconsolable</b> — an emotion word (unable to be comforted). A classification cannot be sad.",
+"<b>unanticipated</b> — the finding may be surprising, but the sentence is about the position <i>failing</i>, not about surprise.",
+"<b>unequivocal</b> — means <i>clear and beyond doubt</i>, the opposite of what happens to the old classification."],
+al:"Also appears as: <i>tenable</i> (defensible), <i>tenuous</i> (thin, barely holding)."},
+
+{c:"Academic",w:"multifaceted",g:"having many different aspects",
+p:"Recitals by pianist Catherine Kautsky are rightly described as ______ given that they may feature not only the performance of a piece but also a lecture on its composer and a slideshow about the period in which it was written.",
+o:["multifaceted","circumscribed","exuberant","undiscerning"],a:0,
+r:"multi- (many) + facet ← Latin <i>facies</i> \"face\"",
+rn:"Many <b>faces</b> — like the cut faces of a gem. The sentence lists three different components, so the blank needs a word meaning \"many-sided.\"",
+t:["<b>circumscribed</b> — <i>limited, restricted</i>. The opposite: the recitals do more, not less.",
+"<b>exuberant</b> — <i>energetic, high-spirited</i>. A tone word; the sentence is about variety, not energy.",
+"<b>undiscerning</b> — <i>lacking judgment</i>. Insulting, and unrelated to the list given."],
+al:"When a sentence <b>lists three or more different kinds of things</b>, the answer is usually a variety word."},
+
+{c:"Academic",w:"tenuous",g:"weak; barely supported",
+p:"Although the two events occurred in the same decade, the evidence connecting them is ______: a single letter, of uncertain date, mentioning both in passing.",
+o:["tenuous","conclusive","voluminous","reciprocal"],a:0,
+r:"← Latin <i>tenuis</i> \"thin\"",
+rn:"Literally <b>thin</b>. The colon introduces the proof, and the proof is one uncertain letter — thin support.",
+t:["<b>conclusive</b> — reversed; a single uncertain letter proves nothing.",
+"<b>voluminous</b> — <i>very large in quantity</i>; contradicted by \"a single letter.\"",
+"<b>reciprocal</b> — <i>mutual, going both ways</i>; describes a relationship's direction, not its strength."],
+al:"Watch for a <b>colon or dash</b> after the blank — what follows usually defines the word for you."},
+
+{c:"Academic",w:"ostensible",g:"apparent on the surface, but possibly not the real one",
+p:"The ______ purpose of the expedition was to survey bird populations, but the detailed maps its members produced suggest that the sponsors had other aims as well.",
+o:["ostensible","fundamental","inevitable","reciprocal"],a:0,
+r:"← Latin <i>ostendere</i> \"to show\"",
+rn:"What is <b>shown</b> outwardly — with the implication that something else is true underneath. The word \"but\" signals exactly that gap.",
+t:["<b>fundamental</b> — means the <i>most basic and real</i> purpose; the sentence implies the stated purpose was not the real one.",
+"<b>inevitable</b> — about unavoidability, not appearance.",
+"<b>reciprocal</b> — about mutual exchange."],
+al:"Trigger: a <b>\"but\"</b> right after the blank's clause often means the blank = <i>seeming / stated / apparent</i>."},
+
+{c:"Academic",w:"arbitrary",g:"decided by preference rather than by rule or reason",
+p:"The committee insisted that the cutoff was ______, since a score of 79 and a score of 80 reflect no meaningful difference in ability yet fall on opposite sides of the line.",
+o:["deliberate","arbitrary","rigorous","provisional"],a:1,
+r:"← Latin <i>arbiter</i> \"judge, one who decides\"",
+rn:"Decided by a <b>judge's whim</b> rather than by a principle. The clue is that two nearly identical scores land on opposite sides — the line isn't tracking anything real.",
+t:["<b>deliberate</b> — <i>intentional</i>. A cutoff can be intentional and still be principled; the sentence attacks its <i>justification</i>, not its intent.",
+"<b>rigorous</b> — the opposite of what the evidence shows.",
+"<b>provisional</b> — <i>temporary</i>; the sentence says nothing about the cutoff changing later."],
+al:"<i>Arbitrary</i> almost always appears where the text shows a line that <b>could just as easily have been drawn elsewhere</b>."},
+
+{c:"Academic",w:"superfluous",g:"more than is needed",
+p:"Because the introduction already explains the method in full, the appendix repeating it is ______ and could be removed without any loss.",
+o:["indispensable","superfluous","preliminary","ambiguous"],a:1,
+r:"super- (over) + ← Latin <i>fluere</i> \"to flow\"",
+rn:"<b>Overflowing</b> — beyond the amount needed. Same root as <i>fluid, influence, fluent</i>.",
+t:["<b>indispensable</b> — exactly reversed by \"could be removed without any loss.\"",
+"<b>preliminary</b> — about coming <i>before</i>, not about being unnecessary.",
+"<b>ambiguous</b> — about unclear meaning; the appendix is clear, just redundant."],
+al:"Cousins that mean the same thing: <i>redundant, extraneous, gratuitous</i>."},
+
+{c:"Academic",w:"provisional",g:"temporary; subject to later revision",
+p:"The team stressed that its identification of the specimen was ______, pending genetic analysis that would not be completed for another year.",
+o:["definitive","provisional","exhaustive","erroneous"],a:1,
+r:"← Latin <i>providere</i> \"to provide for in advance\" (same root as <i>proviso</i>)",
+rn:"Made <b>for now, with a condition attached</b>. The clue is \"pending\" — something later will settle it.",
+t:["<b>definitive</b> — reversed; \"pending\" means it is not settled.",
+"<b>exhaustive</b> — about thoroughness, not about being temporary.",
+"<b>erroneous</b> — means <i>wrong</i>; the text says unconfirmed, which is not the same as wrong."],
+al:"Signal words: <i>pending, until, for now, at this stage</i> → the blank is <b>provisional / preliminary / tentative</b>."},
+
+{c:"Academic",w:"incremental",g:"proceeding by small steps",
+p:"Rather than a single breakthrough, the improvement in battery capacity has been ______: a series of modest gains, none decisive on its own, accumulated over three decades.",
+o:["abrupt","incremental","illusory","uniform"],a:1,
+r:"← Latin <i>incrementum</i> \"growth, increase\" (in- + crescere \"to grow\")",
+rn:"Growth by <b>small additions</b>. The colon spells it out: \"a series of modest gains.\"",
+t:["<b>abrupt</b> — reversed by \"Rather than a single breakthrough.\"",
+"<b>illusory</b> — means the improvement wasn't real; the text says it was real but gradual.",
+"<b>uniform</b> — means <i>the same throughout</i>; \"modest gains\" doesn't imply they were equal."],
+al:"Careful: <i>incremental</i> ≠ <i>slow</i> and ≠ <i>small overall</i>. It describes <b>how</b> the change arrived."},
+
+{c:"Academic",w:"unwarranted",g:"not justified by the evidence",
+p:"The author concedes that her earlier confidence was ______, as the sample of forty households was far too small to support a claim about the country as a whole.",
+o:["unwarranted","unprecedented","understated","unanimous"],a:0,
+r:"un- + warrant (a guarantee, a justification)",
+rn:"Not <b>guaranteed</b> by what she had. The clue is \"far too small to support\" — the evidence doesn't authorize the confidence.",
+t:["<b>unprecedented</b> — <i>never done before</i>; irrelevant to sample size.",
+"<b>understated</b> — reversed: her confidence was too <i>much</i>, not too little.",
+"<b>unanimous</b> — about agreement among people."],
+al:"Family: <i>unfounded, unsubstantiated, unmerited</i> all work the same way."},
+
+{c:"Academic",w:"innocuous",g:"harmless",
+p:"Chemicals that appear ______ in laboratory concentrations can behave very differently once they accumulate in an ecosystem over many years.",
+o:["volatile","innocuous","synthetic","abundant"],a:1,
+r:"in- (not) + ← Latin <i>nocere</i> \"to harm\"",
+rn:"Not <b>harmful</b>. Same root as <i>noxious, obnoxious, innocent</i>. The contrast (\"but behave very differently\") tells you the blank is the safe-sounding side.",
+t:["<b>volatile</b> — <i>unstable, liable to change violently</i>; that's the dangerous side, so the contrast collapses.",
+"<b>synthetic</b> — about origin (made, not natural), not about danger.",
+"<b>abundant</b> — about quantity."],
+al:"When a sentence sets up <b>X in one setting vs. very different in another</b>, the blank takes the mild word."},
+
+{c:"Academic",w:"cursory",g:"quick and superficial",
+p:"Even a ______ reading of the manuscript reveals the problem: the same paragraph appears twice, thirty pages apart.",
+o:["meticulous","cursory","charitable","belated"],a:1,
+r:"← Latin <i>currere</i> \"to run\" (same root as <i>current, cursor, excursion</i>)",
+rn:"A reading done at a <b>run</b>. The logic is \"even a fast, careless look catches this\" — which emphasizes how obvious the error is.",
+t:["<b>meticulous</b> — reversed; \"even a careful reading finds it\" would be no compliment to the reader and no insult to the manuscript.",
+"<b>charitable</b> — about generosity of judgment.",
+"<b>belated</b> — about lateness."],
+al:"The word <b>\"Even\"</b> at the start of a sentence usually signals the blank is a <i>minimal / weak</i> version of something."},
+
+{c:"Academic",w:"categorical",g:"absolute and unqualified",
+p:"Asked whether the data could be interpreted another way, she was ______: no alternative reading, she said, was consistent with the control condition.",
+o:["categorical","equivocal","conciliatory","speculative"],a:0,
+r:"← Greek <i>katēgoria</i> \"a statement, an assertion\"",
+rn:"A statement made <b>without qualification</b>. The colon shows it: \"no alternative reading\" — that's an absolute claim, no hedging.",
+t:["<b>equivocal</b> — the exact opposite: ambiguous, hedged, open to two readings.",
+"<b>conciliatory</b> — about smoothing over disagreement; she does the reverse.",
+"<b>speculative</b> — about guessing; she claims certainty."],
+al:"<i>Equivocal</i> = equi- (equal) + voc- (voice): <b>two voices, no clear answer</b>. <i>Unequivocal</i> flips it."},
+
+/* ============ SECOND SENSE ============ */
+{c:"Second Sense",w:"novel",g:"(adjective) new; not previously seen",
+p:"The technique is not merely an improvement on existing methods but is genuinely ______, relying on a physical principle that had never before been applied to imaging.",
+o:["novel","fictional","conventional","tentative"],a:0,
+r:"← Latin <i>novus</i> \"new\" (same root as <i>innovate, renovate</i>)",
+rn:"Here <i>novel</i> is an <b>adjective meaning new</b>, not the noun meaning a book. This is the single most common second-sense word on the SAT.",
+t:["<b>fictional</b> — the trap: you know <i>novel</i> as a book, so \"fictional\" feels related. It is not the sense being tested.",
+"<b>conventional</b> — reversed by \"never before been applied.\"",
+"<b>tentative</b> — about uncertainty, not newness."],
+al:"Also seen: <i>a novel approach, novel findings, a novel compound</i>."},
+
+{c:"Second Sense",w:"qualify",g:"(verb) to limit or soften a statement",
+p:"In the revision she was careful to ______ her original claim, noting that the effect had been observed only in adults and only under laboratory conditions.",
+o:["qualify","substantiate","reiterate","abandon"],a:0,
+r:"← Latin <i>qualis</i> \"of what kind\" — to specify <b>what kind</b>, and so to narrow",
+rn:"Not \"to be good enough for\" — here it means <b>to add limits to</b>. The two \"only\" phrases are the limits she adds.",
+t:["<b>substantiate</b> — to <i>strengthen with evidence</i>; she is narrowing, not reinforcing.",
+"<b>reiterate</b> — to repeat unchanged; but she changes it.",
+"<b>abandon</b> — too strong: she keeps the claim, she just restricts it."],
+al:"Related: <b>a qualified success</b> = a partial one. <b>unqualified</b> = total, without limits."},
+
+{c:"Second Sense",w:"compromise",g:"(verb) to weaken or undermine",
+p:"Storing the samples above the recommended temperature for even a few hours can ______ their integrity, making later analysis unreliable.",
+o:["compromise","negotiate","reinforce","duplicate"],a:0,
+r:"com- (together) + <i>promittere</i> \"to promise\" — originally a mutual promise, later \"to expose to risk\"",
+rn:"Not \"to reach a middle ground.\" Here it means <b>to damage or impair</b>. Watch for it with <i>integrity, safety, immune system, structure</i>.",
+t:["<b>negotiate</b> — the everyday sense of the word, and the trap.",
+"<b>reinforce</b> — reversed by \"unreliable.\"",
+"<b>duplicate</b> — unrelated."],
+al:"<i>a compromised sample</i> · <i>a compromised immune system</i> — always the damage sense."},
+
+{c:"Second Sense",w:"arrest",g:"(verb) to stop or halt",
+p:"The seawall did not reverse the erosion of the shoreline, but it did ______ it long enough for the town to plan a permanent solution.",
+o:["arrest","accelerate","document","conceal"],a:0,
+r:"← Old French <i>arester</i> \"to stop, stay\" (ad- + <i>restare</i> \"to remain\")",
+rn:"Nothing to do with police. <b>To bring to a stop.</b> \"did not reverse … but did ___\" needs something weaker than reversing but stronger than nothing: halting.",
+t:["<b>accelerate</b> — reversed; a seawall wouldn't buy planning time by speeding erosion up.",
+"<b>document</b> — recording erosion wouldn't give the town time.",
+"<b>conceal</b> — hiding it wouldn't help either."],
+al:"Also: <i>arresting</i> (adjective) = striking enough to stop you in your tracks."},
+
+{c:"Second Sense",w:"sound",g:"(adjective) valid; well-founded",
+p:"Reviewers agreed that although the paper's prose needed work, its statistical reasoning was ______ and its conclusions followed from its data.",
+o:["sound","audible","tentative","derivative"],a:0,
+r:"← Old English <i>gesund</i> \"healthy, whole\" (related to German <i>gesund</i>)",
+rn:"Nothing to do with noise — this <i>sound</i> means <b>healthy, solid, not defective</b>. Same word as in <i>safe and sound, a sound investment</i>.",
+t:["<b>audible</b> — the trap built on the noise meaning.",
+"<b>tentative</b> — contradicted by \"conclusions followed from its data.\"",
+"<b>derivative</b> — means unoriginal; the sentence praises validity, not originality."],
+al:"<i>sound reasoning · a sound argument · structurally sound</i>."},
+
+{c:"Second Sense",w:"economy",g:"efficiency; sparing use of means",
+p:"What distinguishes her prose is its ______: she conveys in a single clause what other writers take a paragraph to say.",
+o:["economy","prosperity","obscurity","formality"],a:0,
+r:"← Greek <i>oikonomia</i> \"household management\" — managing resources well",
+rn:"Not money. <b>Getting more from less.</b> The colon defines it: one clause doing a paragraph's work.",
+t:["<b>prosperity</b> — the money sense, and the trap.",
+"<b>obscurity</b> — reversed; she is clearer, not harder to read.",
+"<b>formality</b> — about register, not compression."],
+al:"<i>economy of movement · economy of expression · an economical explanation</i>."},
+
+{c:"Second Sense",w:"reservations",g:"doubts; unexpressed objections",
+p:"Though he signed the agreement, his ______ became clear within weeks, when he began pressing for a review of nearly every clause.",
+o:["reservations","credentials","obligations","provisions"],a:0,
+r:"← Latin <i>reservare</i> \"to keep back\" — what you <b>hold back</b> from saying",
+rn:"Not a table at a restaurant. <b>Doubts you kept to yourself.</b> \"Though he signed … but began pressing\" sets up the hidden objection.",
+t:["<b>credentials</b> — qualifications; irrelevant.",
+"<b>obligations</b> — duties; would not \"become clear\" through complaints.",
+"<b>provisions</b> — clauses of an agreement; the sentence already refers to clauses separately."],
+al:"<i>to have reservations about</i> = to be quietly unconvinced."},
+
+{c:"Second Sense",w:"observed",g:"(verb) remarked; said",
+p:"After reading the draft, the mathematician ______ that the proof's second lemma did all the real work and the rest was bookkeeping.",
+o:["observed","witnessed","obeyed","surveyed"],a:0,
+r:"← Latin <i>observare</i> \"to watch, attend to\" — extended to \"to say what one notices\"",
+rn:"Here it means <b>said / commented</b>, not \"watched.\" The clue: what follows is a <i>statement</i>, not a sight.",
+t:["<b>witnessed</b> — the watching sense; you cannot witness a claim about a lemma.",
+"<b>obeyed</b> — the other meaning of <i>observe</i> (observe a rule) — wrong context.",
+"<b>surveyed</b> — to look over broadly; doesn't introduce a quotation-like clause."],
+al:"When a verb is followed by <b>\"that + a full statement,\"</b> it is a speaking verb: <i>observed, noted, contended, maintained</i>."},
+
+{c:"Second Sense",w:"yield",g:"(verb) to produce; to give as a result",
+p:"Repeating the assay with a larger sample ______ the same ratio the pilot study had reported, which increased the team's confidence in the result.",
+o:["yielded","surrendered","withheld","exaggerated"],a:0,
+r:"← Old English <i>gieldan</i> \"to pay\" — to <b>give out</b> a result",
+rn:"Not \"to give way\" here. In science writing, <i>yield</i> almost always means <b>produced</b>: <i>the experiment yielded, the reaction yields</i>.",
+t:["<b>surrendered</b> — the give-way sense, and the trap.",
+"<b>withheld</b> — reversed; the assay gave a result.",
+"<b>exaggerated</b> — implies distortion, contradicted by \"increased confidence.\""],
+al:"<i>a high-yield reaction · the survey yielded 400 responses</i>."},
+
+{c:"Second Sense",w:"appreciate",g:"to understand fully",
+p:"Only after modeling the circuit himself did he ______ why the original authors had left the inhibitory connections out: including them made the system impossible to solve analytically.",
+o:["appreciate","admire","exaggerate","dispute"],a:0,
+r:"← Latin <i>appretiare</i> \"to set a price on\" — to assess the true value, hence to grasp fully",
+rn:"Not \"to enjoy\" or \"to be grateful for.\" Here it means <b>to come to understand the real reason</b>. The colon gives the reason he came to understand.",
+t:["<b>admire</b> — the liking sense; the sentence explains a reason, not a feeling.",
+"<b>exaggerate</b> — unrelated.",
+"<b>dispute</b> — reversed; he comes to see why they were right."],
+al:"<i>to appreciate the difficulty · to appreciate why</i> — comprehension, not gratitude."},
+
+{c:"Second Sense",w:"discrete",g:"separate and distinct",
+p:"Although the two processes overlap in time, the researchers treat them as ______ stages, each with its own onset and its own measurable end.",
+o:["discrete","discreet","sequential","negligible"],a:0,
+r:"← Latin <i>discretus</i> \"separated\" (dis- apart + <i>cernere</i> to sift)",
+rn:"<b>discrete</b> = separate. <b>discreet</b> = tactful, careful not to attract attention. Two different words, one letter apart — the SAT does test this pair.",
+t:["<b>discreet</b> — tactful; stages cannot be tactful.",
+"<b>sequential</b> — means one after another, but the sentence says they <i>overlap in time</i>.",
+"<b>negligible</b> — means too small to matter, contradicted by \"measurable.\""],
+al:"Memory hook: dis-<b>c-r-e-t-e</b> has the two e's <b>separated</b> by the t."},
+];
+
+let mode='all',Q=[],idx=0,state=[],t0=0,timerID=null,hlOn=false;
+const L=['A','B','C','D'];
+
+function startMode(m){
+  mode=m; Q=(m==='all')?BANK.slice():BANK.filter(x=>x.c===m);
+  state=Q.map(()=>({pred:null,pick:null,revealed:false}));
+  idx=0;
+  document.getElementById('start').style.display='none';
+  document.getElementById('exam').style.display='flex';
+  t0=Date.now(); timerID=setInterval(tick,1000); render();
+}
+function tick(){const s=Math.floor((Date.now()-t0)/1000);
+  document.getElementById('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+function render(){
+  const q=Q[idx], st=state[idx];
+  document.getElementById('qn').textContent=idx+1;
+  document.getElementById('cat').textContent=q.c;
+  document.getElementById('progBtn').textContent=`Question ${idx+1} of ${Q.length}`;
+  document.getElementById('backBtn').disabled=(idx===0);
+  document.getElementById('nextBtn').textContent=(idx===Q.length-1)?'Finish':'Next';
+  document.getElementById('passage').innerHTML=q.p.replace(/______/g,'<span class="blank">&nbsp;</span>');
+
+  const s1=document.getElementById('step1'), s2=document.getElementById('step2');
+  if(!st.revealed){
+    s1.classList.add('show'); s2.classList.remove('show');
+    const pin=document.getElementById('pin'); pin.value=st.pred||''; setTimeout(()=>pin.focus(),40);
+  }else{
+    s1.classList.remove('show'); s2.classList.add('show');
+    document.getElementById('predShow').innerHTML = st.pred
+      ? `<div class="predpill">Your prediction: <b>${escapeHtml(st.pred)}</b></div>` : '';
+    const box=document.getElementById('choices'); box.innerHTML='';
+    q.o.forEach((txt,i)=>{
+      const row=document.createElement('div'); row.className='choice';
+      if(st.pick!==null){
+        if(i===q.a)row.classList.add('correct');
+        else if(i===st.pick)row.classList.add('wrong');
+        if(i===st.pick)row.classList.add('sel');
+      }
+      row.innerHTML=`<button class="cbody"><span class="letter">${L[i]}</span><span class="ctext">${txt}</span></button><button class="xbtn"><span>${L[i]}</span></button>`;
+      row.querySelector('.cbody').onclick=()=>pick(i);
+      row.querySelector('.xbtn').onclick=ev=>{ev.stopPropagation();row.classList.toggle('crossed');
+        const b=row.querySelector('.xbtn');b.classList.toggle('undo');
+        b.querySelector('span').textContent=b.classList.contains('undo')?'undo':L[i];};
+      box.appendChild(row);
+    });
+    const ex=document.getElementById('explain');
+    if(st.pick!==null){
+      const ok=st.pick===q.a;
+      ex.className='explain show';
+      ex.innerHTML=
+        `<div class="card res"><h4>${ok?'✓ CORRECT':'✗ THE ANSWER IS '+L[q.a]}</h4>
+           <span class="wordbig">${q.w}</span> — ${q.g}</div>
+         <div class="card root"><h4>WHERE THE WORD COMES FROM</h4>
+           <div class="split">${q.r}</div><br>${q.rn}
+           <div class="also">${q.al}</div></div>
+         <div class="card trap"><h4>WHY THE OTHERS FAIL</h4>${q.t.map(x=>'<div>'+x+'</div>').join('')}</div>`;
+    } else ex.className='explain';
+  }
+}
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function reveal(skip){
+  const v=document.getElementById('pin').value.trim();
+  state[idx].pred = skip ? null : (v||null);
+  state[idx].revealed=true; render();
+}
+function pick(i){ if(state[idx].pick!==null)return; state[idx].pick=i; render(); }
+function go(d){
+  if(d===1&&idx===Q.length-1){finish();return;}
+  if(!state[idx].revealed){const v=document.getElementById('pin').value.trim(); if(v)state[idx].pred=v;}
+  idx=Math.max(0,Math.min(Q.length-1,idx+d)); render();
+}
+function toggleHL(){hlOn=!hlOn;document.getElementById('hlBtn').classList.toggle('on',hlOn);}
+document.addEventListener('mouseup',()=>{
+  if(!hlOn)return; const sel=window.getSelection(); if(!sel.rangeCount||sel.isCollapsed)return;
+  const r=sel.getRangeAt(0),host=document.getElementById('passage');
+  if(!host.contains(r.commonAncestorContainer))return;
+  try{const m=document.createElement('mark');m.appendChild(r.extractContents());r.insertNode(m);}catch(e){}
+  sel.removeAllRanges();
+});
+function quit(){if(confirm('Exit and see your results?'))finish();}
+
+function finish(){
+  clearInterval(timerID);
+  document.getElementById('exam').style.display='none';
+  document.getElementById('res').style.display='block';
+  let right=0,answered=0,predicted=0;
+  Q.forEach((q,i)=>{const st=state[i];
+    if(st.pick!==null){answered++; if(st.pick===q.a)right++;}
+    if(st.pred)predicted++;});
+  document.getElementById('scoreNum').textContent=Math.round(right/Q.length*100)+'%';
+  const s=Math.floor((Date.now()-t0)/1000);
+  document.getElementById('scoreSub').textContent=`${right} of ${Q.length} correct · ${answered} answered · ${Math.floor(s/60)}m ${s%60}s`;
+  document.getElementById('predStat').innerHTML=
+    `You wrote a prediction on <b>${predicted} of ${Q.length}</b> questions.`
+    + (predicted<Q.length ? ' Predicting first is the whole point — try to get this to 100% next round.' : ' That is the habit. Keep it.');
+
+  const bl=document.getElementById('bankList'); bl.innerHTML='';
+  Q.forEach((q,i)=>{const st=state[i]; const miss=(st.pick===null||st.pick!==q.a);
+    bl.innerHTML+=`<div class="bw${miss?' miss':''}">
+      <div class="bwtop"><span class="w">${q.w}</span><span class="g">${q.g}</span>
+      ${miss?'<span style="margin-left:auto;font-size:12px;color:#c0392b;font-weight:600">missed</span>':''}</div>
+      <div class="bwroot">${q.r}</div></div>`;});
+}
+
+/* ================= progress persistence (added 2026-08-05) =================
+   These trainers kept everything in memory only: a refresh or a closed tab
+   erased the whole attempt. Now saves after every answer and every navigation,
+   offers to resume an unfinished attempt, and keeps a history of finished ones. */
+const PKEY = "sattrainer_wic", HKEY = PKEY + "_hist";
+function pSave(){
+  try{ localStorage.setItem(PKEY, JSON.stringify({
+    mode: mode, idx: idx, sv: state,
+    marks: (typeof marks !== "undefined" ? marks : null),
+    elapsed: Date.now() - t0, ts: Date.now()
+  })); }catch(e){}
+}
+function pLoad(){ try{ return JSON.parse(localStorage.getItem(PKEY)); }catch(e){ return null; } }
+function pClear(){ try{ localStorage.removeItem(PKEY); }catch(e){} }
+function pHist(rec){
+  try{ var h = JSON.parse(localStorage.getItem(HKEY) || "[]"); h.push(rec);
+       localStorage.setItem(HKEY, JSON.stringify(h.slice(-60))); }catch(e){}
+}
+(function(){
+  var _start = startMode, _pick = pick, _go = go, _finish = finish;
+  startMode = function(m){ _start(m); pSave(); };
+  pick      = function(i){ _pick(i);  pSave(); };
+  go        = function(d){ _go(d);    pSave(); };
+  finish    = function(){
+    var right = 0, done = 0;
+    Q.forEach(function(q, i){ if(state[i]&&state[i].pick!==null){ done++; if(state[i].pick===q.a) right++; } });
+    pHist({ mode: mode, right: right, total: Q.length, done: done,
+            secs: Math.floor((Date.now() - t0)/1000), ts: Date.now() });
+    _finish(); pClear();
+  };
+})();
+function pResume(s){
+  startMode(s.mode);
+  if(s.sv) state = s.sv;
+  if(s.marks && typeof marks !== "undefined") marks = s.marks;
+  idx = s.idx || 0;
+  t0 = Date.now() - (s.elapsed || 0);
+  render(); pSave();
+}
+window.addEventListener("load", function(){
+  var host = document.getElementById("start"); if(!host) return;
+  var CSS = "background:#fff8e1;border:1px solid #e8c86a;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.6";
+  var BTN = "border:1px solid #999;background:#fff;border-radius:7px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;margin-right:6px";
+  var s = pLoad();
+  var arr = (s && s.sv) ? s.sv : [];
+  var n = arr.filter(function(x){ return x && x.pick !== null && x.pick !== undefined; }).length;
+  if(s && n){
+    var d = document.createElement("div"); d.style.cssText = CSS;
+    d.innerHTML = "<b>Unfinished attempt found.</b> " + n + " answered, saved "
+      + new Date(s.ts).toLocaleString() + ".<br><br>"
+      + '<button id="pRes" style="' + BTN + '">Resume it</button>'
+      + '<button id="pDis" style="' + BTN + '">Discard and start fresh</button>';
+    host.insertBefore(d, host.firstChild);
+    document.getElementById("pRes").onclick = function(){ d.remove(); pResume(s); };
+    document.getElementById("pDis").onclick = function(){ pClear(); d.remove(); };
+  }
+  var hist = []; try{ hist = JSON.parse(localStorage.getItem(HKEY) || "[]"); }catch(e){}
+  if(hist.length){
+    var h2 = document.createElement("div");
+    h2.style.cssText = CSS + ";background:#eef4fb;border-color:#b9cfe6";
+    h2.innerHTML = "<b>Past attempts</b><br>" + hist.slice(-8).reverse().map(function(r){
+      var pc = Math.round(100 * r.right / r.total);
+      return new Date(r.ts).toLocaleDateString() + " &nbsp; <b>" + pc + "&#37;</b> &nbsp; "
+        + r.right + "/" + r.total + " &nbsp; <span style='color:#777'>" + r.mode + " &middot; "
+        + Math.floor(r.secs/60) + "m " + (r.secs % 60) + "s</span>"; }).join("<br>");
+    host.insertBefore(h2, host.firstChild);
+  }
+});
+
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('exam').style.display!=='flex')return;
+  const st=state[idx];
+  if(!st.revealed){ if(e.key==='Enter')reveal(); return; }
+  if(e.key==='ArrowRight')go(1); if(e.key==='ArrowLeft')go(-1);
+  const k=e.key.toUpperCase(); if(L.includes(k))pick(L.indexOf(k));
+});
+</script>
+</body>
+</html>

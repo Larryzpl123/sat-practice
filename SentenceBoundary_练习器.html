@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentence Boundary Trainer · Larry</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#fff;color:#1e1e1e;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+
+/* ---------- START ---------- */
+#start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px;text-align:center}
+#start h1{font-size:30px;font-weight:700;letter-spacing:-.5px}
+#start .sub{color:#5b5b5b;font-size:15px;max-width:600px;line-height:1.65}
+.modes{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.mode{width:315px;border:2px solid #d8d8d8;border-radius:14px;padding:26px 24px;text-align:left;transition:.15s;background:#fff}
+.mode:hover{border-color:#324dc7;box-shadow:0 6px 22px rgba(50,77,199,.13);transform:translateY(-2px)}
+.mode h2{font-size:18px;margin-bottom:8px;color:#324dc7}
+.mode p{font-size:13.5px;color:#555;line-height:1.6}
+.mode .tag{display:inline-block;margin-top:14px;font-size:11.5px;background:#eef1fb;color:#324dc7;padding:4px 10px;border-radius:20px;font-weight:600}
+.stat{font-size:12.5px;color:#8a8a8a;margin-top:6px}
+
+/* ---------- EXAM ---------- */
+#exam{flex:1;display:none;flex-direction:column;height:100vh}
+header{border-bottom:1px solid #d0d0d0;padding:10px 22px;display:flex;align-items:center;justify-content:space-between;background:#fff;flex-shrink:0}
+.hleft{font-size:14.5px;font-weight:600}
+.hmid{text-align:center}
+.timer{font-size:19px;font-weight:600;letter-spacing:.5px}
+.timer-lbl{font-size:11px;color:#777;text-align:center}
+.hright{display:flex;gap:8px}
+.tool{font-size:11.5px;color:#333;padding:6px 11px;border-radius:7px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px}
+.tool:hover{background:#f0f0f0}
+.tool.on{background:#324dc7;color:#fff}
+.tool .ic{font-size:15px;line-height:1}
+
+main{flex:1;display:flex;overflow:hidden}
+.pane{flex:1;padding:26px 34px;overflow-y:auto}
+.pane.left{border-right:1.5px solid #d0d0d0}
+
+.qbar{display:flex;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #e2e2e2}
+.qnum{background:#1e1e1e;color:#fff;width:28px;height:28px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.markbtn{font-size:12.5px;color:#444;display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:5px}
+.markbtn:hover{background:#f2f2f2}
+.markbtn.on{color:#c2410c;font-weight:600}
+.cat{margin-left:auto;font-size:11px;color:#888;background:#f4f4f4;padding:3px 9px;border-radius:12px}
+
+.passage{font-size:16.5px;line-height:1.85}
+.passage .blank{display:inline-block;min-width:92px;border-bottom:2px solid #1e1e1e;vertical-align:baseline}
+.prompt{font-size:16px;line-height:1.7;font-weight:600;margin-bottom:20px}
+
+.choices{display:flex;flex-direction:column;gap:11px}
+.choice{display:flex;align-items:stretch;border:1.6px solid #c9c9c9;border-radius:9px;overflow:hidden;transition:.12s;background:#fff}
+.choice:hover{border-color:#8a8a8a}
+.choice.sel{border-color:#324dc7;border-width:2.4px}
+.choice.crossed{opacity:.42}
+.choice.crossed .ctext{text-decoration:line-through}
+.choice.correct{border-color:#177245;background:#eefaf1}
+.choice.wrong{border-color:#c0392b;background:#fdeeec}
+.cbody{flex:1;display:flex;align-items:flex-start;gap:13px;padding:13px 15px;text-align:left;font-size:15.5px;line-height:1.6}
+.letter{flex-shrink:0;width:25px;height:25px;border:1.6px solid #6b6b6b;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:600;margin-top:1px}
+.choice.sel .letter{background:#324dc7;border-color:#324dc7;color:#fff}
+.choice.correct .letter{background:#177245;border-color:#177245;color:#fff}
+.choice.wrong .letter{background:#c0392b;border-color:#c0392b;color:#fff}
+.xbtn{flex-shrink:0;width:42px;border-left:1px solid #e0e0e0;font-size:12.5px;color:#666;font-weight:600}
+.xbtn:hover{background:#f4f4f4}
+.xbtn span{text-decoration:line-through}
+.xbtn.undo span{text-decoration:none;font-size:10.5px}
+
+.explain{margin-top:20px;padding:15px 17px;border-radius:9px;background:#f6f7fb;border-left:4px solid #324dc7;font-size:14.5px;line-height:1.75;display:none}
+.explain.show{display:block}
+.explain b{color:#324dc7}
+.explain .rule{display:inline-block;margin-top:9px;font-size:12px;background:#e5e9f7;color:#2a3f9e;padding:3px 9px;border-radius:11px}
+.fill{background:#fffbe6;border:1px solid #f0e0a0;border-radius:6px;padding:8px 11px;margin:8px 0;font-size:14px}
+
+footer{border-top:1px solid #d0d0d0;padding:11px 22px;display:flex;align-items:center;justify-content:space-between;background:#fff;flex-shrink:0}
+.who{font-size:14px;font-weight:600}
+.navbtn{background:#324dc7;color:#fff;padding:9px 24px;border-radius:22px;font-size:14px;font-weight:600}
+.navbtn:hover{background:#2740ab}
+.navbtn.ghost{background:#fff;color:#324dc7;border:1.6px solid #324dc7}
+.navbtn:disabled{opacity:.4;cursor:not-allowed}
+.navwrap{display:flex;gap:10px}
+.progbtn{font-size:13.5px;font-weight:600;padding:8px 16px;border:1.4px solid #c0c0c0;border-radius:7px}
+.progbtn:hover{background:#f2f2f2}
+
+#nav{display:none;position:fixed;inset:0;background:rgba(0,0,0,.42);align-items:center;justify-content:center;z-index:50}
+#nav.show{display:flex}
+.navbox{background:#fff;border-radius:13px;padding:26px;width:min(560px,92vw);max-height:80vh;overflow-y:auto}
+.navbox h3{font-size:17px;margin-bottom:6px}
+.navlegend{font-size:12px;color:#777;margin-bottom:16px;display:flex;gap:16px;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:9px}
+.gcell{aspect-ratio:1;border:1.5px dashed #b0b0b0;border-radius:6px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;position:relative}
+.gcell.done{background:#324dc7;color:#fff;border-style:solid;border-color:#324dc7}
+.gcell.cur{outline:2.5px solid #1e1e1e;outline-offset:2px}
+.gcell.mk::after{content:"★";position:absolute;top:-8px;right:-4px;font-size:11px;color:#c2410c}
+
+#res{display:none;flex:1;overflow-y:auto;padding:44px 34px;text-align:center}
+.score{font-size:60px;font-weight:700;color:#324dc7;line-height:1.1}
+.scoresub{color:#666;margin:10px 0 30px;font-size:15px}
+.brk{max-width:660px;margin:0 auto;text-align:left}
+.brk h3{font-size:16px;margin-bottom:14px}
+.brow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #ececec;font-size:14.5px}
+.brow .nm{flex:1}
+.bar{width:130px;height:8px;background:#eee;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%}
+.pct{width:52px;text-align:right;font-weight:600;font-size:13.5px}
+.wrongList{max-width:660px;margin:30px auto 0;text-align:left}
+.wrongList h3{font-size:16px;margin-bottom:12px}
+.wq{padding:13px 15px;background:#fdf3f2;border-left:4px solid #c0392b;border-radius:7px;margin-bottom:10px;font-size:13.5px;line-height:1.65}
+.wq b{color:#c0392b}
+
+mark{background:#fff3a3;padding:1px 0}
+@media(max-width:820px){main{flex-direction:column}.pane.left{border-right:none;border-bottom:1.5px solid #d0d0d0}}
+</style>
+</head>
+<body>
+
+<div id="start">
+  <div>
+    <h1>Sentence Boundary Trainer</h1>
+    <p class="sub">Built for your single biggest loss: <b>43 attempted, 16 missed (62%)</b>.<br>
+    Every question here is from that one family — sentence boundaries, punctuation, participial phrases, <i>while</i> + <i>-ing</i>, restrictive vs. nonrestrictive.</p>
+  </div>
+  <div class="modes">
+    <button class="mode" onclick="startMode('concept')">
+      <h2>Mode 1 · Concepts</h2>
+      <p>Asks the rule directly. Four choices, explanation after every answer.<br>Goal: turn "I've read it" into "I know it in 3 seconds."</p>
+      <span class="tag">24 questions · untimed</span>
+      <div class="stat">Do this until you get 100% twice, then move to Mode 2.</div>
+    </button>
+    <button class="mode" onclick="startMode('sat')">
+      <h2>Mode 2 · SAT Style</h2>
+      <p>Bluebook interface. Highlight the passage, cross out choices.<br>Only question types you actually miss.</p>
+      <span class="tag">18 questions · timed · CB layout</span>
+      <div class="stat">Highlight: turn it on, then select text · Cross out: click the ABC button</div>
+    </button>
+  </div>
+</div>
+
+<div id="exam">
+  <header>
+    <div class="hleft" id="secName">Section 1: Reading and Writing</div>
+    <div class="hmid">
+      <div class="timer" id="timer">00:00</div>
+      <div class="timer-lbl" id="timerLbl">Elapsed</div>
+    </div>
+    <div class="hright">
+      <button class="tool" id="hlBtn" onclick="toggleHL()"><span class="ic">🖍</span>Highlight</button>
+      <button class="tool" onclick="clearHL()"><span class="ic">🧹</span>Clear</button>
+      <button class="tool" onclick="quit()"><span class="ic">✕</span>Exit</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="pane left">
+      <div class="qbar">
+        <div class="qnum" id="qn">1</div>
+        <button class="markbtn" id="mkBtn" onclick="toggleMark()">☆ Mark for Review</button>
+        <div class="cat" id="cat"></div>
+      </div>
+      <div class="passage" id="passage"></div>
+    </div>
+    <div class="pane right">
+      <div class="prompt" id="prompt"></div>
+      <div class="choices" id="choices"></div>
+      <div class="explain" id="explain"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="who">Larry Zhong</div>
+    <button class="progbtn" id="progBtn" onclick="openNav()">Question 1 of 24 ▾</button>
+    <div class="navwrap">
+      <button class="navbtn ghost" id="backBtn" onclick="go(-1)">Back</button>
+      <button class="navbtn" id="nextBtn" onclick="go(1)">Next</button>
+    </div>
+  </footer>
+</div>
+
+<div id="nav" onclick="if(event.target.id==='nav')closeNav()">
+  <div class="navbox">
+    <h3>Question Navigator</h3>
+    <div class="navlegend">
+      <span><i class="dot" style="background:#324dc7"></i>Answered</span>
+      <span><i class="dot" style="border:1.5px dashed #b0b0b0"></i>Unanswered</span>
+      <span style="color:#c2410c">★ Marked</span>
+    </div>
+    <div class="grid" id="navGrid"></div>
+  </div>
+</div>
+
+<div id="res">
+  <div class="score" id="scoreNum">0%</div>
+  <div class="scoresub" id="scoreSub"></div>
+  <div class="brk"><h3>Accuracy by Skill</h3><div id="brkList"></div></div>
+  <div class="wrongList" id="wrongWrap"><h3>Review: Missed Questions</h3><div id="wrongList"></div></div>
+  <div style="margin-top:34px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+    <button class="navbtn" onclick="location.reload()">Try Again</button>
+    <button class="navbtn ghost" onclick="location.reload()">Switch Mode</button>
+  </div>
+</div>
+
+<script>
+/* ============ MODE 1: CONCEPTS ============ */
+const CONCEPT = [
+{c:"Joining Clauses",q:"Which of the following <b>cannot</b> legally join two independent clauses?",
+ o:["A semicolon","A comma plus <i>but</i>","A comma by itself","A colon"],a:2,
+ e:"A comma alone between two independent clauses is a <b>comma splice</b> — the single most tested error on the SAT. Only five joins are legal: period, semicolon, comma + FANBOYS, colon, dash.",r:"§2"},
+
+{c:"Conjunctive Adverbs",q:"Which sentence correctly uses <i>however</i> to join two independent clauses?",
+ o:["He left, however she stayed.","He left; however, she stayed.","He left however, she stayed.","He left, however, she stayed."],a:1,
+ e:"<b><i>However</i> is a conjunctive adverb, not a conjunction</b> — it has no power to join clauses. You need a semicolon or a period. Same for <i>therefore, moreover, thus, nevertheless, consequently</i>.",r:"§1"},
+
+{c:"Colons",q:"What must appear on the <b>left</b> side of a colon?",
+ o:["A noun","A complete independent clause","A subordinate clause","Anything at all"],a:1,
+ e:"<b>The left side of a colon must stand alone as a sentence.</b> The right side can be a word, phrase, list, or full clause. Quick check: replace the colon with a period — does the left half still work?",r:"§6"},
+
+{c:"Joining Clauses",q:"FANBOYS refers to:",
+ o:["Seven subordinating conjunctions","Seven coordinating conjunctions","Seven conjunctive adverbs","Seven prepositions"],a:1,
+ e:"FANBOYS = <b>for, and, nor, but, or, yet, so</b> — the seven <b>coordinating</b> conjunctions. Only these can join two independent clauses in the pattern <i>IC, + conjunction + IC</i>.",r:"§2"},
+
+{c:"Clause Order",q:"In <i>Because it rained, we left.</i> — why is the comma required?",
+ o:["Because there are two independent clauses","Because the dependent clause comes first","Because <i>because</i> is a coordinating conjunction","It's optional"],a:1,
+ e:"<b>Dependent clause first → use a comma. Dependent clause second → usually no comma.</b> That one line covers almost every case.",r:"§3"},
+
+{c:"Clause Order",q:"<i>We left ______ it rained.</i>",
+ o:[", because","; because","because (no punctuation)",": because"],a:2,
+ e:"Main clause first, dependent clause second → <b>no comma</b>. A semicolon or colon can never be followed directly by a subordinating conjunction.",r:"§3"},
+
+{c:"Participles",q:"An <i>-ing</i> phrase at the start of a sentence must describe:",
+ o:["Any noun in the sentence","The subject that follows the comma","The object of the sentence","Nothing in particular"],a:1,
+ e:"The doer of the <i>-ing</i> action must be <b>the subject right after the comma</b>. If it isn't, you have a <b>dangling modifier</b>.",r:"§4a"},
+
+{c:"Participles",q:"Which sentence contains a dangling modifier?",
+ o:["Photographing the landscape, the drone flew in a wide pattern.","Photographing the landscape, the flight pattern ensured full overlap.","Walking home, she noticed the streetlights.","Having finished the paper, he sent it to his teacher."],a:1,
+ e:"In B, the thing doing the photographing should be the drone — but the subject after the comma is <i>the flight pattern</i>, and <b>a flight pattern cannot photograph anything</b>.",r:"§4a"},
+
+{c:"while + -ing",q:"<i>She found the error ______ analyzing the logs.</i>",
+ o:[", while","while",". While",": while"],a:1,
+ e:"<b>When <i>while</i> + <i>-ing</i> sits right after the verb, no comma.</b> A comma would cut the verb off from its own modifier. This is exactly the structure you missed on Q21.",r:"§5"},
+
+{c:"while + -ing",q:"When <i>while</i> means <b>contrast</b> (≈ <i>whereas</i>), the clause before it usually takes:",
+ o:["No comma","A comma","A semicolon","A colon"],a:1,
+ e:"<i>While</i> has two jobs. <b>If you can swap in <i>whereas</i>, it's contrast → use a comma</b> (<i>He stayed, while she left.</i>). If you can't, it's time → no comma.",r:"§5"},
+
+{c:"Main Verb",q:"If a sentence already has its main (finite) verb, the blank <b>cannot</b> contain:",
+ o:["An <i>-ing</i> participle","A <i>to</i> + verb infinitive","Another finite verb with no conjunction","A past participle"],a:2,
+ e:"A sentence gets <b>one main verb</b> unless a conjunction or punctuation separates clauses. Adding a second finite verb creates a run-on. This is why you missed Q18.",r:"§0"},
+
+{c:"Main Verb",q:"<i>The drone ______ the landscape flew in a wide pattern.</i>",
+ o:["photographed","photographs","photographing","was photographing"],a:2,
+ e:"The main verb is already <b>flew</b>. So the blank can only hold a participial phrase — <i>photographing the landscape</i>, modifying <i>drone</i>. The other three are finite verbs → two main verbs → run-on.",r:"§0 / §9"},
+
+{c:"Restrictive",q:"A restrictive (essential) clause introduced by <i>that</i> takes:",
+ o:["A comma before it","No comma, ever","Either one","A semicolon"],a:1,
+ e:"<b>Never put a comma before <i>that</i>.</b> Seeing <i>, that</i> lets you eliminate a choice instantly.",r:"§8"},
+
+{c:"Restrictive",q:"A nonrestrictive (nonessential) clause uses which relative pronoun and punctuation?",
+ o:["<i>that</i> with no commas","<i>which</i> with a pair of commas","<i>which</i> with one comma","<i>that</i> with a pair of commas"],a:1,
+ e:"Nonrestrictive = extra information; you'd still know who's meant without it → <b><i>which</i> + a comma on each side</b>. Restrictive = tells you which one → <i>that</i>, no commas.",r:"§8"},
+
+{c:"Restrictive",q:"What is wrong with: <i>My paper, which retracts version 1 is on Zenodo.</i>",
+ o:["It should use <i>that</i>","It is missing the closing comma","It has one comma too many","Nothing is wrong"],a:1,
+ e:"Nonrestrictive commas <b>come in pairs</b>. Correct: <i>My paper, which retracts version 1, is on Zenodo.</i>",r:"§8"},
+
+{c:"Dashes",q:"When dashes set off an interrupting phrase, they must:",
+ o:["Pair a dash with a comma","Come as a matching pair","Appear only at the end","Work exactly like a semicolon"],a:1,
+ e:"Interrupters need <b>matching punctuation on both sides</b>. You cannot mix: ✗ <i>The drone, a new model — flew.</i>",r:"§7"},
+
+{c:"Joining Clauses",q:"Which is a comma splice?",
+ o:["The model failed, and we rebuilt it.","The model failed, we rebuilt it.","The model failed; we rebuilt it.","Because the model failed, we rebuilt it."],a:1,
+ e:"B joins two independent clauses with only a comma and no coordinating conjunction. <b>Pattern to memorize: IC + comma + IC with no FANBOYS = eliminate.</b>",r:"§2"},
+
+{c:"Colons",q:"<i>He needed three things: seeds, code, and time.</i> — is the colon correct?",
+ o:["No, colons cannot introduce lists","Yes, the left side is a complete clause","No, it should be a semicolon","No, the left side is incomplete"],a:1,
+ e:"<i>He needed three things</i> stands alone as a sentence, so the colon is fine and may introduce a list.",r:"§6"},
+
+{c:"Colons",q:"<i>The three things he needed were: seeds, code, and time.</i>",
+ o:["Correct","Incorrect — the left side is not a complete clause","Incorrect — needs a dash","Incorrect — needs a comma"],a:1,
+ e:"<i>The three things he needed were</i> breaks off mid-thought. <b>Putting a colon straight after a verb is the classic SAT colon trap.</b> No punctuation is needed at all.",r:"§6"},
+
+{c:"Joining Clauses",q:"You see <i>IC , IC</i> with no coordinating conjunction after the comma. You should:",
+ o:["Choose it","Eliminate it as a comma splice","Decide based on meaning","Change it to a period"],a:1,
+ e:"Eliminate, no exceptions. This single check kills one or two choices in about three seconds.",r:"§10"},
+
+{c:"while + -ing",q:"Which conjunction <b>cannot</b> be followed directly by an <i>-ing</i> phrase?",
+ o:["while","after","because","before"],a:2,
+ e:"<i>while / after / before / since / upon / by</i> all take reduced <i>-ing</i> clauses. <b><i>Because</i> does not</b> (✗ <i>because analyzing the data</i>) — it needs a full subject and verb.",r:"§5"},
+
+{c:"while + -ing",q:"<i>______ raising the connection probabilities, he matched the fluctuations.</i>",
+ o:["By","Because","Although","Despite of"],a:0,
+ e:"<b><i>By</i> + <i>-ing</i></b> expresses means and is a standard reduced form. <i>Because</i> can't take <i>-ing</i>; <i>Despite of</i> is never correct (use <i>despite</i> or <i>in spite of</i>).",r:"§5"},
+
+{c:"while + -ing",q:"<i>While analyzing the data ______ she found an error.</i>",
+ o:["(no punctuation)",",",";",":"],a:1,
+ e:"<b>An introductory modifier always takes a comma.</b> This is the mirror image of the rule that says no comma when the modifier trails the verb.",r:"§5"},
+
+{c:"Participles",q:"An <i>-ing</i> phrase placed after a noun <b>without</b> commas signals that the phrase is:",
+ o:["Extra information","Restrictive — it tells you which one","A grammatical error","Identical in meaning to the comma version"],a:1,
+ e:"<i>The drone photographing the landscape flew…</i> = which drone (restrictive, no commas).<br><i>The drone, photographing the landscape, flew…</i> = added detail (nonrestrictive, paired commas).",r:"§4b"},
+];
+
+/* ============ MODE 2: SAT STYLE ============ */
+const SAT = [
+{c:"Sentence Boundary",
+ p:"Marine biologist Ayana Elizabeth Johnson studies coral reef ______ also advises policymakers on ocean conservation strategy.",
+ o:["ecosystems, she","ecosystems; she","ecosystems she","ecosystems, she,"],a:1,
+ f:"…studies coral reef <u>ecosystems; she</u> also advises policymakers…",
+ e:"Both halves are complete sentences, so only a semicolon works here. <b>A is a comma splice, C is a fused sentence, D adds a meaningless comma.</b>",r:"§2"},
+
+{c:"while + -ing",
+ p:"Archaeologist Sarah Parcak identified more than a dozen previously unknown settlement sites ______ satellite imagery of the Egyptian desert.",
+ o:["while examining",", while examining,","while, examining",". While examining"],a:0,
+ f:"…unknown settlement sites <u>while examining</u> satellite imagery…",
+ e:"<b><i>while</i> + <i>-ing</i> attached directly to the verb takes no comma.</b> D leaves <i>While examining…</i> as a fragment with no independent clause.",r:"§5"},
+
+{c:"Main Verb",
+ p:"The rover ______ the Martian surface for traces of ancient water, which geologists believe once flowed freely, sent its readings back to Earth every six hours.",
+ o:["scanned","scans","scanning","had scanned"],a:2,
+ f:"The rover <u>scanning</u> the Martian surface…, sent its readings back…",
+ e:"The main verb is <b>sent</b>. A second finite verb would create a run-on, so the blank must hold a participial phrase modifying <i>rover</i>.",r:"§0 / §9"},
+
+{c:"Conjunctive Adverb",
+ p:"Most atmospheric models assume a smooth, laminar flow of air ______ turbulence near the ground makes that assumption unreliable.",
+ o:[", however,","; however,","however,",", however"],a:1,
+ f:"…a smooth, laminar flow of air<u>; however,</u> turbulence near the ground…",
+ e:"<i>However</i> cannot join clauses on its own. Two independent clauses require a <b>semicolon or a period</b>.",r:"§1"},
+
+{c:"Colon",
+ p:"The expedition could not depart until it secured three ______ funding, government permits, and a guide familiar with the terrain.",
+ o:["things:","things;","things","things, being"],a:0,
+ f:"…until it secured three <u>things:</u> funding, permits, and a guide.",
+ e:"<i>it secured three things</i> stands alone, so the colon is legal and introduces the list. <b>B is illegal (a semicolon needs a full clause on the right); C has no punctuation; D is nonsense.</b>",r:"§6"},
+
+{c:"Colon",
+ p:"The three items the expedition still needed were ______ funding, government permits, and a local guide.",
+ o:[":",",","(no punctuation)",";"],a:2,
+ f:"…the expedition still needed were funding, government permits, and a local guide.",
+ e:"<b>A colon needs a complete clause on its left</b>, but <i>…were</i> breaks off. After a linking verb, a list takes no punctuation at all. This is the classic colon trap.",r:"§6"},
+
+{c:"Nonrestrictive",
+ p:"The CA1 region ______ is one of the most intensively studied areas of the hippocampus, contains densely packed pyramidal cells.",
+ o:[", which","which","that",", that"],a:0,
+ f:"The CA1 region<u>, which</u> is one of the most intensively studied areas…, contains…",
+ e:"There is already a closing comma after <i>hippocampus</i>, so an <b>opening comma is required to complete the pair</b>. Nonrestrictive commas always come in twos.",r:"§8"},
+
+{c:"Restrictive",
+ p:"The version of the paper ______ retracts the original claim is archived on Zenodo alongside the first.",
+ o:[", that","that",", which","which,"],a:1,
+ f:"The version of the paper <u>that</u> retracts the original claim is archived…",
+ e:"This clause identifies <i>which</i> version, so it is restrictive → <b><i>that</i> with no comma</b>. <i>Which</i> would require a closing comma that the sentence doesn't have.",r:"§8"},
+
+{c:"Dangling Modifier",
+ p:"Photographing the ruins from four hundred meters up, ______",
+ o:["the images revealed a buried outer wall.","a buried outer wall appeared in the images.","the archaeologist noticed a buried outer wall.","there was a buried outer wall in the images."],a:2,
+ f:"Photographing the ruins…, <u>the archaeologist</u> noticed a buried outer wall.",
+ e:"Only a person can photograph. A, B, and D put <i>images</i>, <i>a wall</i>, and <i>there</i> in the subject slot → <b>dangling modifier</b>.",r:"§4a"},
+
+{c:"Clause Order",
+ p:"Because the sample had been contaminated during transport ______ the researchers discarded the entire batch and started over.",
+ o:[",",";",":","(no punctuation)"],a:0,
+ f:"Because the sample had been contaminated during transport<u>,</u> the researchers discarded…",
+ e:"<b>An introductory dependent clause takes a comma.</b> Semicolons and colons both require a complete clause on the left, and a <i>Because</i> clause is not one.",r:"§3"},
+
+{c:"Clause Order",
+ p:"The researchers discarded the entire batch ______ the sample had been contaminated during transport.",
+ o:[", because","because","; because",": because"],a:1,
+ f:"The researchers discarded the entire batch <u>because</u> the sample had been contaminated…",
+ e:"<b>Main clause first, dependent clause second → no comma.</b> Neither a semicolon nor a colon can be followed by a subordinating conjunction.",r:"§3"},
+
+{c:"Sentence Boundary",
+ p:"The reduced model reproduced the observed firing rates ______ although it never reproduced the gamma rhythm itself.",
+ o:[";",",",":","."],a:1,
+ f:"…reproduced the observed firing rates<u>,</u> although it never reproduced the gamma rhythm.",
+ e:"<i>although…</i> is a dependent clause, not an independent one, so <b>a semicolon, colon, and period are all illegal</b>. Only the comma works.",r:"§2 / §3"},
+
+{c:"Main Verb",
+ p:"The team published the corrected version in June, ______ the original preprint publicly archived so that readers could compare the two.",
+ o:["leaving","left","leaves","it left"],a:0,
+ f:"The team published the corrected version in June, <u>leaving</u> the original preprint publicly archived…",
+ e:"The main verb is <b>published</b>; <i>leaving…</i> is a participial phrase showing result. B and C create two finite verbs; D is a comma splice.",r:"§0 / §4c"},
+
+{c:"Dashes",
+ p:"Börgers's textbook ______ still cited decades after its publication ______ remains the standard reference for PING models.",
+ o:["— … ,",", … —","— … —","; … ;"],a:2,
+ f:"Börgers's textbook <u>—</u> still cited decades after its publication <u>—</u> remains the standard reference.",
+ e:"An interrupter needs <b>matching punctuation on both sides</b>. Mixing a dash with a comma is never allowed, and semicolons here would create fragments.",r:"§7"},
+
+{c:"while + -ing",
+ p:"______ finishing the simulation, he compared the output against results from two independent machines.",
+ o:["After","After he","Afterward","After,"],a:0,
+ f:"<u>After</u> finishing the simulation, he compared the output…",
+ e:"<b><i>After</i> + <i>-ing</i></b> is a standard reduced clause. B has no verb for <i>he</i>; C is an adverb and cannot take an object; D misplaces the comma.",r:"§5"},
+
+{c:"Sentence Boundary",
+ p:"The interneurons in the hybrid network never fired ______ the original paper never reported this failure.",
+ o:[", and",",","(no punctuation)","; and"],a:0,
+ f:"The interneurons never fired<u>, and</u> the original paper never reported this failure.",
+ e:"Two independent clauses require <b>comma + FANBOYS</b>. B is a comma splice, C is a fused sentence, D wrongly adds a conjunction after a semicolon.",r:"§2"},
+
+{c:"Nonrestrictive",
+ p:"Christoph Börgers ______ a professor emeritus of mathematics ______ replied to the email within a day.",
+ o:[", … ,","— … ,",", … —","( … ,"],a:0,
+ f:"Christoph Börgers<u>,</u> a professor emeritus of mathematics<u>,</u> replied to the email…",
+ e:"The appositive <i>a professor emeritus of mathematics</i> needs <b>the same punctuation on both sides</b>. Only A matches.",r:"§8"},
+
+{c:"Main Verb",
+ p:"Researchers ______ the same dataset with two different statistics reached opposite conclusions about the presence of a rhythm.",
+ o:["analyzed","analyzing","analyze","had analyzed"],a:1,
+ f:"Researchers <u>analyzing</u> the same dataset with two different statistics reached opposite conclusions.",
+ e:"The main verb is <b>reached</b>. <i>analyzing the same dataset…</i> is a restrictive participial phrase telling you which researchers. Every other option creates a second finite verb.",r:"§0 / §4b"},
+];
+
+/* ============ STATE ============ */
+let mode='concept', Q=[], idx=0, ans=[], marks=[], t0=0, timerID=null, hlOn=false;
+const L=['A','B','C','D'];
+
+function startMode(m){
+  mode=m; Q=(m==='concept')?CONCEPT:SAT;
+  ans=new Array(Q.length).fill(null); marks=new Array(Q.length).fill(false); idx=0;
+  document.getElementById('start').style.display='none';
+  document.getElementById('exam').style.display='flex';
+  document.getElementById('secName').textContent=(m==='concept')
+    ? 'Mode 1: Concept Check' : 'Section 1: Reading and Writing — Module 1';
+  t0=Date.now(); timerID=setInterval(tick,1000); render();
+}
+function tick(){const s=Math.floor((Date.now()-t0)/1000);
+  document.getElementById('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+
+function render(){
+  const q=Q[idx];
+  document.getElementById('qn').textContent=idx+1;
+  document.getElementById('cat').textContent=q.c;
+  document.getElementById('mkBtn').innerHTML=(marks[idx]?'★':'☆')+' Mark for Review';
+  document.getElementById('mkBtn').classList.toggle('on',marks[idx]);
+  document.getElementById('progBtn').textContent=`Question ${idx+1} of ${Q.length} ▾`;
+  document.getElementById('backBtn').disabled=(idx===0);
+  document.getElementById('nextBtn').textContent=(idx===Q.length-1)?'Finish':'Next';
+
+  const pass=document.getElementById('passage'), prom=document.getElementById('prompt');
+  if(mode==='concept'){
+    pass.innerHTML=`<div style="font-size:13px;color:#999;margin-bottom:12px;letter-spacing:.4px">CHEAT SHEET ${q.r}</div>
+      <div style="font-size:17.5px;line-height:1.8">${q.q}</div>`;
+    prom.textContent='Select the correct answer.';
+  }else{
+    pass.innerHTML=q.p.replace(/______/g,'<span class="blank">&nbsp;</span>');
+    prom.textContent='Which choice completes the text so that it conforms to the conventions of Standard English?';
+  }
+
+  const box=document.getElementById('choices'); box.innerHTML='';
+  q.o.forEach((txt,i)=>{
+    const row=document.createElement('div'); row.className='choice';
+    const st=ans[idx];
+    if(st!==null){
+      if(i===q.a) row.classList.add('correct');
+      else if(i===st.pick) row.classList.add('wrong');
+      if(i===st.pick) row.classList.add('sel');
+    }
+    row.innerHTML=`<button class="cbody"><span class="letter">${L[i]}</span><span class="ctext">${txt}</span></button>
+      <button class="xbtn" title="Cross out"><span>${L[i]}</span></button>`;
+    row.querySelector('.cbody').onclick=()=>pick(i);
+    row.querySelector('.xbtn').onclick=ev=>{ev.stopPropagation();
+      row.classList.toggle('crossed');
+      const b=row.querySelector('.xbtn'); b.classList.toggle('undo');
+      b.querySelector('span').textContent=b.classList.contains('undo')?'undo':L[i];};
+    box.appendChild(row);
+  });
+
+  const ex=document.getElementById('explain');
+  if(ans[idx]!==null){
+    const ok=ans[idx].pick===q.a;
+    ex.className='explain show';
+    ex.innerHTML=`<b>${ok?'✓ Correct':'✗ Incorrect — the answer is '+L[q.a]}</b>`
+      + (q.f?`<div class="fill">${q.f}</div>`:'<br>')
+      + q.e + `<div class="rule">Cheat sheet ${q.r}</div>`;
+  } else ex.className='explain';
+}
+
+function pick(i){ if(ans[idx]!==null) return; ans[idx]={pick:i}; render(); }
+function go(d){ if(d===1&&idx===Q.length-1){finish();return;} idx=Math.max(0,Math.min(Q.length-1,idx+d)); render(); }
+function toggleMark(){ marks[idx]=!marks[idx]; render(); }
+
+function toggleHL(){ hlOn=!hlOn; document.getElementById('hlBtn').classList.toggle('on',hlOn); }
+document.addEventListener('mouseup',()=>{
+  if(!hlOn) return;
+  const sel=window.getSelection(); if(!sel.rangeCount||sel.isCollapsed) return;
+  const r=sel.getRangeAt(0), host=document.getElementById('passage');
+  if(!host.contains(r.commonAncestorContainer)) return;
+  try{const m=document.createElement('mark'); m.appendChild(r.extractContents()); r.insertNode(m);}catch(e){}
+  sel.removeAllRanges();
+});
+function clearHL(){document.querySelectorAll('#passage mark').forEach(m=>{
+  const p=m.parentNode; while(m.firstChild)p.insertBefore(m.firstChild,m); p.removeChild(m); p.normalize();});}
+
+function openNav(){
+  const g=document.getElementById('navGrid'); g.innerHTML='';
+  Q.forEach((_,i)=>{const c=document.createElement('button');
+    c.className='gcell'+(ans[i]!==null?' done':'')+(i===idx?' cur':'')+(marks[i]?' mk':'');
+    c.textContent=i+1; c.onclick=()=>{idx=i;closeNav();render();}; g.appendChild(c);});
+  document.getElementById('nav').classList.add('show');
+}
+function closeNav(){document.getElementById('nav').classList.remove('show');}
+function quit(){ if(confirm('Exit and see your results?')) finish(); }
+
+function finish(){
+  clearInterval(timerID);
+  document.getElementById('exam').style.display='none';
+  document.getElementById('res').style.display='block';
+  let right=0,done=0; const byCat={};
+  Q.forEach((q,i)=>{const st=ans[i]; byCat[q.c]=byCat[q.c]||{r:0,t:0}; byCat[q.c].t++;
+    if(st!==null){done++; if(st.pick===q.a){right++;byCat[q.c].r++;}}});
+  const pct=Math.round(right/Q.length*100);
+  document.getElementById('scoreNum').textContent=pct+'%';
+  const s=Math.floor((Date.now()-t0)/1000);
+  document.getElementById('scoreSub').textContent=
+    `${right} of ${Q.length} correct · ${done} answered · ${Math.floor(s/60)}m ${s%60}s`;
+
+  const bl=document.getElementById('brkList'); bl.innerHTML='';
+  Object.entries(byCat).sort((a,b)=>(a[1].r/a[1].t)-(b[1].r/b[1].t)).forEach(([k,v])=>{
+    const p=Math.round(v.r/v.t*100);
+    bl.innerHTML+=`<div class="brow"><span class="nm">${k}</span>
+      <span class="bar"><i style="width:${p}%;background:${p<70?'#c0392b':p<90?'#e8a33d':'#177245'}"></i></span>
+      <span class="pct">${p}%</span></div>`;});
+
+  const wl=document.getElementById('wrongList'); let n=0; wl.innerHTML='';
+  Q.forEach((q,i)=>{const st=ans[i];
+    if(st===null||st.pick!==q.a){n++;
+      wl.innerHTML+=`<div class="wq"><b>Question ${i+1} · ${q.c}</b><br>${mode==='concept'?q.q:q.p}<br>
+        <span style="color:#177245">Correct: ${L[q.a]}. ${q.o[q.a]}</span>
+        ${st?`<br><span style="color:#c0392b">You chose: ${L[st.pick]}. ${q.o[st.pick]}</span>`:'<br><span style="color:#999">Not answered</span>'}
+        <br><span style="color:#555">${q.e}</span></div>`;}});
+  document.getElementById('wrongWrap').style.display=n?'block':'none';
+}
+
+
+/* ================= progress persistence (added 2026-08-05) =================
+   These trainers kept everything in memory only: a refresh or a closed tab
+   erased the whole attempt. Now saves after every answer and every navigation,
+   offers to resume an unfinished attempt, and keeps a history of finished ones. */
+const PKEY = "sattrainer_sb", HKEY = PKEY + "_hist";
+function pSave(){
+  try{ localStorage.setItem(PKEY, JSON.stringify({
+    mode: mode, idx: idx, sv: ans,
+    marks: (typeof marks !== "undefined" ? marks : null),
+    elapsed: Date.now() - t0, ts: Date.now()
+  })); }catch(e){}
+}
+function pLoad(){ try{ return JSON.parse(localStorage.getItem(PKEY)); }catch(e){ return null; } }
+function pClear(){ try{ localStorage.removeItem(PKEY); }catch(e){} }
+function pHist(rec){
+  try{ var h = JSON.parse(localStorage.getItem(HKEY) || "[]"); h.push(rec);
+       localStorage.setItem(HKEY, JSON.stringify(h.slice(-60))); }catch(e){}
+}
+(function(){
+  var _start = startMode, _pick = pick, _go = go, _finish = finish;
+  startMode = function(m){ _start(m); pSave(); };
+  pick      = function(i){ _pick(i);  pSave(); };
+  go        = function(d){ _go(d);    pSave(); };
+  finish    = function(){
+    var right = 0, done = 0;
+    Q.forEach(function(q, i){ if(ans[i]!==null){ done++; if(ans[i].pick===q.a) right++; } });
+    pHist({ mode: mode, right: right, total: Q.length, done: done,
+            secs: Math.floor((Date.now() - t0)/1000), ts: Date.now() });
+    _finish(); pClear();
+  };
+})();
+function pResume(s){
+  startMode(s.mode);
+  if(s.sv) ans = s.sv;
+  if(s.marks && typeof marks !== "undefined") marks = s.marks;
+  idx = s.idx || 0;
+  t0 = Date.now() - (s.elapsed || 0);
+  render(); pSave();
+}
+window.addEventListener("load", function(){
+  var host = document.getElementById("start"); if(!host) return;
+  var CSS = "background:#fff8e1;border:1px solid #e8c86a;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.6";
+  var BTN = "border:1px solid #999;background:#fff;border-radius:7px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;margin-right:6px";
+  var s = pLoad();
+  var arr = (s && s.sv) ? s.sv : [];
+  var n = arr.filter(function(x){ return x && x.pick !== null && x.pick !== undefined; }).length;
+  if(s && n){
+    var d = document.createElement("div"); d.style.cssText = CSS;
+    d.innerHTML = "<b>Unfinished attempt found.</b> " + n + " answered, saved "
+      + new Date(s.ts).toLocaleString() + ".<br><br>"
+      + '<button id="pRes" style="' + BTN + '">Resume it</button>'
+      + '<button id="pDis" style="' + BTN + '">Discard and start fresh</button>';
+    host.insertBefore(d, host.firstChild);
+    document.getElementById("pRes").onclick = function(){ d.remove(); pResume(s); };
+    document.getElementById("pDis").onclick = function(){ pClear(); d.remove(); };
+  }
+  var hist = []; try{ hist = JSON.parse(localStorage.getItem(HKEY) || "[]"); }catch(e){}
+  if(hist.length){
+    var h2 = document.createElement("div");
+    h2.style.cssText = CSS + ";background:#eef4fb;border-color:#b9cfe6";
+    h2.innerHTML = "<b>Past attempts</b><br>" + hist.slice(-8).reverse().map(function(r){
+      var pc = Math.round(100 * r.right / r.total);
+      return new Date(r.ts).toLocaleDateString() + " &nbsp; <b>" + pc + "&#37;</b> &nbsp; "
+        + r.right + "/" + r.total + " &nbsp; <span style='color:#777'>" + r.mode + " &middot; "
+        + Math.floor(r.secs/60) + "m " + (r.secs % 60) + "s</span>"; }).join("<br>");
+    host.insertBefore(h2, host.firstChild);
+  }
+});
+
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('exam').style.display!=='flex') return;
+  if(e.key==='ArrowRight') go(1);
+  if(e.key==='ArrowLeft') go(-1);
+  const k=e.key.toUpperCase();
+  if(L.includes(k)) pick(L.indexOf(k));
+});
+</script>
+</body>
+</html>
