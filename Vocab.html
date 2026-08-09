@@ -81,6 +81,11 @@ const SECOND = WORDS.filter(w=>DB[w].tag==="second");
 const KEY = "satvocab_v1";
 const EXAM1 = new Date("2026-08-22T08:00:00"), EXAM2 = new Date("2026-09-12T08:00:00");
 const DAY = 864e5, NEW_PER_DAY = 40;
+// Total items (reviews + new) allowed per day. Reviews are never skipped; new words
+// only fill whatever room is left under this cap. Without this, NEW_PER_DAY new cards
+// were injected every day regardless of how many reviews were already due, so the
+// backlog could only grow. Adjustable in the "Done for now" panel.
+const DEFAULT_LOAD_CAP = 80;
 
 const today = () => { const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
 const daysTo = e => Math.max(0, Math.ceil((e - Date.now())/DAY));
@@ -88,7 +93,8 @@ const daysTo = e => Math.max(0, Math.ceil((e - Date.now())/DAY));
 let S = load();
 function load(){
   let s=null; try{ s=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
-  if(!s || !s.c) s = { c:{}, day:today(), introduced:0 };
+  if(!s || !s.c) s = { c:{}, day:today(), introduced:0, cap:DEFAULT_LOAD_CAP };
+  if(typeof s.cap !== "number") s.cap = DEFAULT_LOAD_CAP;
   if(s.day !== today()){ s.day = today(); s.introduced = 0; }
   return s;
 }
@@ -119,9 +125,13 @@ function dueList(){ const t=today(); return WORDS.filter(w=>{const c=S.c[w]; ret
 function learnList(){ const t=today(); return WORDS.filter(w=>{const c=S.c[w]; return c&&!c.done&&c.n===0&&c.seen>0&&c.due<=t&&inScope(w);}); }
 function freshList(){ return WORDS.filter(w=>{const c=S.c[w]; return (!c||(!c.done&&c.n===0&&c.seen===0))&&inScope(w);}); }
 
+function newRoom(reviewCount){
+  // New words get only the space left under the daily cap, after reviews.
+  return Math.max(0, Math.min(NEW_PER_DAY - S.introduced, S.cap - reviewCount));
+}
 function queue(){
   const q = dueList().concat(learnList());
-  const room = Math.max(0, NEW_PER_DAY - S.introduced);
+  const room = newRoom(q.length);
   if(room<=0) return q;
   // second-meaning words are the measured weak spot, so they get 2 of every 5 new slots
   const f = freshList();
@@ -157,17 +167,29 @@ function render(){
   const app=document.getElementById("app"), q=queue();
   document.getElementById("d1").textContent=daysTo(EXAM1);
   document.getElementById("d2").textContent=daysTo(EXAM2);
-  document.getElementById("ddue").textContent=dueList().length+learnList().length;
-  document.getElementById("dnew").textContent=Math.max(0,NEW_PER_DAY-S.introduced);
+  const reviewCount=dueList().length+learnList().length;
+  document.getElementById("ddue").textContent=reviewCount;
+  document.getElementById("dnew").textContent=newRoom(reviewCount);
   document.getElementById("dsec").textContent=SECOND.filter(w=>{const c=S.c[w];return !c||c.seen===0;}).length;
-  const mast=WORDS.filter(w=>{const c=S.c[w];return c&&(c.done||c.n>=3);}).length;
-  document.getElementById("pbar").style.width=(100*mast/WORDS.length).toFixed(1)+"%";
+  // These two were previously collapsed into one number labelled "at interval 3 or more",
+  // which counted hand-retired cards as well and so overstated real progress.
+  const grad=WORDS.filter(w=>{const c=S.c[w];return c&&!c.done&&c.n>=3;}).length;
+  const retired=WORDS.filter(w=>{const c=S.c[w];return c&&c.done;}).length;
+  const inPlay=WORDS.filter(w=>{const c=S.c[w];return c&&!c.done&&c.seen>0;}).length;
+  document.getElementById("pbar").style.width=(100*(grad+retired)/WORDS.length).toFixed(1)+"%";
 
   if(!q.length){
     app.innerHTML='<div class="card done"><h2>Done for now</h2><p class="mut">'
-      +mast+' of '+WORDS.length+' words at interval 3 or more.</p>'
-      +'<div class="row" style="justify-content:center"><button class="act pri" id="more">Add 20 more new words</button></div></div>';
-    document.getElementById("more").onclick=()=>{ S.introduced=Math.max(0,S.introduced-20); save(); render(); };
+      +'<b>'+grad+'</b> of '+WORDS.length+' reached interval 3+ on their own · '
+      +'<b>'+retired+'</b> retired by hand · <b>'+inPlay+'</b> still cycling</p>'
+      +'<p class="mut">Daily cap: reviews always come through; new words only fill what is left under the cap. '
+      +'Raising it means more coverage and a bigger pile tomorrow. Lowering it means the pile shrinks first.</p>'
+      +'<div class="row" style="justify-content:center;gap:8px;align-items:center">'
+      +'<label class="mut">Daily cap</label><input id="capIn" type="number" min="10" max="300" step="10" value="'+S.cap+'" style="width:80px;padding:6px;border-radius:8px;border:1px solid #ccc">'
+      +'<button class="act" id="capSet">Set</button></div>'
+      +'<div class="row" style="justify-content:center;margin-top:10px"><button class="act pri" id="more">Add 20 more new words now</button></div></div>';
+    document.getElementById("capSet").onclick=()=>{ const v=parseInt(document.getElementById("capIn").value,10); if(v>0){ S.cap=v; save(); render(); } };
+    document.getElementById("more").onclick=()=>{ S.introduced=Math.max(0,S.introduced-20); S.cap=Math.max(S.cap,reviewCount+20); save(); render(); };
     return;
   }
   cur=q[Math.floor(Math.random()*q.length)];
@@ -231,7 +253,7 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
 });
 document.getElementById("bStats").onclick=()=>{
   const seen=WORDS.filter(w=>S.c[w]&&S.c[w].seen>0).length;
-  const m3=WORDS.filter(w=>S.c[w]&&(S.c[w].done||S.c[w].n>=3)).length;
+  const m3=WORDS.filter(w=>S.c[w]&&!S.c[w].done&&S.c[w].n>=3).length;
   const ret=WORDS.filter(w=>S.c[w]&&S.c[w].done).length;
   const secSeen=SECOND.filter(w=>S.c[w]&&S.c[w].seen>0).length;
   const bad=WORDS.filter(w=>S.c[w]&&S.c[w].lapse>=2).sort((a,b)=>S.c[b].lapse-S.c[a].lapse).slice(0,30);
