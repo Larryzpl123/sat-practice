@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SAT Vocab Trainer</title>
+<title>SAT Vocab Trainer · Larry</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#f4f4f4;--card:#fff;--soft:#fafafa;--ink:#1a1a1a;--dim:#666;--line:#d6d6d6;
@@ -52,8 +52,7 @@ button.act.pri:hover{color:#fff;opacity:.9}
 
 <div class="bar">
   <h1>SAT Vocab</h1>
-  <span class="pill">to <b>8/22</b>: <b id="d1"></b>d</span>
-  <span class="pill">to <b>9/12</b>: <b id="d2"></b>d</span>
+  <span id="exampills"></span>
   <span class="pill">due <b id="ddue">0</b></span>
   <span class="pill">new left <b id="dnew">0</b></span>
   <span class="pill">2nd-meaning <b id="dsec">0</b> left</span>
@@ -79,7 +78,14 @@ const DB = {"construct":{"pos":"v","def":"to build or form something by putting 
 const WORDS = Object.keys(DB);
 const SECOND = WORDS.filter(w=>DB[w].tag==="second");
 const KEY = "satvocab_v1";
-const EXAM1 = new Date("2026-08-22T08:00:00"), EXAM2 = new Date("2026-09-12T08:00:00");
+// Exam dates. Add or remove a line here and everything else follows:
+// the header pills auto-render (past dates disappear on their own) and the
+// interval cap always aims at the next exam that is still >= 3 days away.
+const EXAMS = [
+  { label: "8/22",  date: new Date("2026-08-22T08:00:00") },
+  { label: "9/12",  date: new Date("2026-09-12T08:00:00") },
+  { label: "10/3",  date: new Date("2026-10-03T08:00:00") },
+];
 const DAY = 864e5, NEW_PER_DAY = 40;
 // Total items (reviews + new) allowed per day. Reviews are never skipped; new words
 // only fill whatever room is left under this cap. Without this, NEW_PER_DAY new cards
@@ -108,8 +114,8 @@ function grade(w,q){
     c.n++;
     if(c.n===1) c.iv=1; else if(c.n===2) c.iv=3; else c.iv=Math.round(c.iv*c.ef);
     c.iv = Math.max(1, Math.round(c.iv*(0.85+Math.random()*0.3)));   // fuzz first
-    const capA=daysTo(EXAM1), capB=daysTo(EXAM2);
-    const nextExam = capA>=3 ? capA : (capB>=3 ? capB : 0);
+    const caps = EXAMS.map(e => daysTo(e.date)).filter(d => d >= 3);
+    const nextExam = caps.length ? Math.min(...caps) : 0;
     // cap AFTER fuzzing, or the fuzz can push a capped review past the exam it was pulled back for.
     // Only cap when the exam is >=3 days out: inside that, capping collapses every interval to 1
     // and dumps the whole deck on one day.
@@ -165,8 +171,11 @@ function pickDistractors(w,n){
 
 function render(){
   const app=document.getElementById("app"), q=queue();
-  document.getElementById("d1").textContent=daysTo(EXAM1);
-  document.getElementById("d2").textContent=daysTo(EXAM2);
+  const box = document.getElementById("exampills");
+  if (box) box.innerHTML = EXAMS
+    .filter(e => e.date - Date.now() > -DAY)          // 当天仍显示,次日自动消失
+    .map(e => `<span class="pill">to <b>${e.label}</b>: <b>${daysTo(e.date)}</b>d</span>`)
+    .join("");
   const reviewCount=dueList().length+learnList().length;
   document.getElementById("ddue").textContent=reviewCount;
   document.getElementById("dnew").textContent=newRoom(reviewCount);
